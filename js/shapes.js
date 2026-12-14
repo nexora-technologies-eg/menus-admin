@@ -6,15 +6,28 @@ window.NX_SHAPE = (function () {
 
   /* ---------- file formats ---------- */
 
+  // Keep the comment block at the top of a data file (it explains the file to
+  // whoever opens it on GitHub), and nothing else.
   const leadingComments = text => {
-    const lines = String(text).split('\n');
-    let out = [];
-    for (const line of lines) {
-      const t = line.trim();
-      if (t === '' || t.startsWith('//') || t.startsWith('/*') || t.startsWith('*') || t.endsWith('*/')) out.push(line);
-      else break;
+    const s = String(text);
+    let i = 0;
+    for (;;) {
+      while (i < s.length && /\s/.test(s[i])) i++;
+      if (s.startsWith('//', i)) {
+        const nl = s.indexOf('\n', i);
+        i = nl < 0 ? s.length : nl + 1;
+        continue;
+      }
+      if (s.startsWith('/*', i)) {
+        const end = s.indexOf('*/', i + 2);
+        if (end < 0) return '';           // unterminated: don't try to keep it
+        i = end + 2;
+        continue;
+      }
+      break;
     }
-    return out.length ? out.join('\n') + '\n' : '';
+    const head = s.slice(0, i).replace(/\s+$/, '');
+    return head ? head + '\n' : '';
   };
 
   const stripComments = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
