@@ -224,6 +224,9 @@
     S.busy = true; header();
     try {
       const text = NX_SHAPE.FMT[m.format].write(S.root, m, S.original);
+      // Safety net: never publish a file we can't read back.
+      NX_SHAPE.FMT[m.format].parse(text, m);
+      if (m.format === 'js-const' || m.format === 'js-global') new Function(text);
       const latest = await NX_GH.getFile(m.repo, m.file, S.branch);
       if (latest.sha !== S.baseSha) {
         if (!confirm('الملف اتعدّل على GitHub بعد ما فتحته. أستبدل النسخة اللي على GitHub بالتعديلات اللي هنا؟')) {
