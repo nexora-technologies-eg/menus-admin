@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>اختبار قراءة بيانات المنيوهات — NEXORA</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main class="wrap">
+  <h2>اختبار قراءة بيانات المنيوهات</h2>
+  <p class="lead">بيتأكد إن اللوحة بتقرأ ملفات البيانات من غير ما تشغّل أي كود، وإنها بترفض أي ملف فيه كود.</p>
+  <div id="out" class="card"><p class="hint">جارٍ الاختبار…</p></div>
+</main>
+<script src="js/parse.js"></script>
+<script src="js/shapes.js"></script>
+<script>
+(function () {
+  const cases = [
+    {
+      name: 'ملف JSON عادي',
+      text: '{"sections":[{"title":"بيتزا","items":[{"name":"مارجريتا","price":90}]}]}',
+      menu: { format: 'json', shape: 'sections', sectionsPath: 'sections', itemsPath: 'items', titleField: 'title', item: { name: 'name', price: 'price' } },
+      expect: 'ok', check: r => r.sections[0].items[0].price === 90
+    },
+    {
+      name: 'const مع علامات اقتباس مفردة وفاصلة زايدة وتعليق',
+      text: "/* بيانات */\nconst D = {\n  sections: [\n    { title: 'مشروبات', items: [ { name: 'شاي', price: 25, }, ], },\n  ],\n};\n",
+      menu: { format: 'js-const', varName: 'D', shape: 'sections', sectionsPath: 'sections', itemsPath: 'items', titleField: 'title', item: { name: 'name', price: 'price' } },
+      expect: 'ok', check: r => r.sections[0].items[0].name === 'شاي'
+    },
+    {
+      name: 'window.MENU في صفحة HTML',
+      text: '<html><body><script>var DATA = [{"name":"قسم","items":[{"n":"صنف","p":40}]}];</script></body></html>',
+      menu: { format: 'html-var', varName: 'DATA', shape: 'sections', sectionsPath: '', itemsPath: 'items', titleField: 'name', item: { name: 'n', price: 'p' } },
+      expect: 'ok', check: r => r[0].items[0].p === 40
+    },
+    {
+      name: 'ملف فيه دالة — لازم يترفض',
+      text: "window.MENU = [ pizza('مارجريتا', 90, 120) ];",
+      menu: { format: 'js-global', varName: 'MENU', shape: 'sections', sectionsPath: '', itemsPath: 'items', titleField: 'title', item: { name: 'n', price: 'p' } },
+      expect: 'refuse'
+    },
+    {
+      name: 'ملف فيه متغير — لازم يترفض',
+      text: "window.MENU = [ { n: 'ريش', s: [[T, 325]] } ];",
+      menu: { format: 'js-global', varName: 'MENU', shape: 'sections', sectionsPath: '', itemsPath: 'items', titleField: 'title', item: { name: 'n', price: 'p' } },
+      expect: 'refuse'
+    }
+  ];
+  const rows = cases.map(c => {
+    let out, ok = false, detail = '';
+    try {
+      const root = NX_SHAPE.FMT[c.menu.format].parse(c.text, c.menu);
+      out = 'ok';
+      if (c.expect === 'ok' && c.check) ok = !!c.check(root);
+      detail = JSON.stringify(root).slice(0, 120);
+    } catch (e) {
+      out = e.needsConversion ? 'refuse' : 'error';
+      detail = e.message;
+      ok = (c.expect === 'refuse' && out === 'refuse');
+    }
+    return '<tr><td>' + c.name + '</td><td>' + (ok ? '✅' : '❌') + '</td><td>' + out + '</td><td style="color:#9fb0d4;font-size:12px">' + String(detail).replace(/</g, '&lt;') + '</td></tr>';
+  }).join('');
+  const all = !rows.includes('❌');
+  document.getElementById('out').innerHTML =
+    '<h3 style="font-size:16px">' + (all ? 'كل الاختبارات نجحت' : 'فيه اختبار فشل') + '</h3>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="color:#9fb0d4"><th align="right">الحالة</th><th></th><th align="right">النتيجة</th><th align="right">تفاصيل</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<p class="hint">لا يوجد أي تنفيذ لكود المنيو: القراءة بتحصل بمحلّل نصوص بس.</p>';
+})();
+</script>
+</body>
+</html>
