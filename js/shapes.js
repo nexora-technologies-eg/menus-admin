@@ -30,45 +30,26 @@ window.NX_SHAPE = (function () {
     return head ? head + '\n' : '';
   };
 
-  const stripComments = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-
-  // Run a whole data script with a fake window and read the global it sets.
-  function evalGlobal(text, name) {
-    const w = {};
-    new Function('window', text)(w);
-    if (!(name in w)) throw new Error('مش لاقي ' + name + ' في الملف');
-    return w[name];
+  // Locate the assignment that holds the data and parse it as a literal.
+  // Nothing here executes the file.
+  function parseAssignment(text, name, opts) {
+    const pats = opts && opts.window
+      ? ['window\\s*\\.\\s*' + name + '\\s*=\\s*']
+      : ['(?:const|let|var)\\s+' + name + '\\s*=\\s*', 'window\\s*\\.\\s*' + name + '\\s*=\\s*'];
+    for (const pat of pats) {
+      const v = window.NX_PARSE.parseAfter(text, new RegExp(pat));
+      if (v !== null && v !== undefined) return v;
+    }
+    throw new Error('مش لاقي بيانات المنيو (' + name + ') في الملف');
   }
 
-  // Evaluate a literal expression (object/array) taken out of a file.
-  function evalLiteral(lit) {
-    return new Function('return (' + lit + ')')();
-  }
-
-  // Find `var NAME = [...]` / `var NAME = {...}` inside an HTML file and
-  // return the [start, end] offsets of the literal.
+  // The [start, end) offsets of the data literal inside a file.
   function literalSpan(text, name) {
-    const re = new RegExp('(var|let|const)\\s+' + name + '\\s*=\\s*');
+    const re = new RegExp('(?:var|let|const)\\s+' + name + '\\s*=\\s*');
     const m = re.exec(text);
     if (!m) throw new Error('مش لاقي بيانات المنيو (' + name + ') في الملف');
-    let i = m.index + m[0].length;
-    const open = text[i];
-    if (open !== '[' && open !== '{') throw new Error('بيانات المنيو مش بصيغة معروفة');
-    const close = open === '[' ? ']' : '}';
-    let depth = 0, inStr = null, esc = false;
-    for (let k = i; k < text.length; k++) {
-      const c = text[k];
-      if (inStr) {
-        if (esc) esc = false;
-        else if (c === '\\') esc = true;
-        else if (c === inStr) inStr = null;
-        continue;
-      }
-      if (c === '"' || c === "'" || c === '`') { inStr = c; continue; }
-      if (c === open) depth++;
-      else if (c === close) { depth--; if (depth === 0) return [i, k + 1]; }
-    }
-    throw new Error('مش قادر أحدد آخر بيانات المنيو في الملف');
+    const start = m.index + m[0].length;
+    return [start, window.NX_PARSE.parseAt(text, start).end];
   }
 
   const FMT = {
@@ -77,23 +58,17 @@ window.NX_SHAPE = (function () {
       write: root => JSON.stringify(root, null, 2) + '\n'
     },
     'js-global': {
-      parse: (text, m) => evalGlobal(text, m.varName),
+      parse: (text, m) => parseAssignment(text, m.varName, { window: true }),
       write: (root, m, text) => leadingComments(text) + 'window.' + m.varName + ' = ' + JSON.stringify(root, null, 2) + ';\n'
     },
     'js-const': {
-      parse: (text, m) => {
-        const re = new RegExp('const\\s+' + m.varName + '\\s*=\\s*');
-        const hit = re.exec(text);
-        if (!hit) throw new Error('مش لاقي ' + m.varName + ' في الملف');
-        const body = stripComments(text.slice(hit.index + hit[0].length)).trim().replace(/;\s*$/, '');
-        return evalLiteral(body);
-      },
+      parse: (text, m) => parseAssignment(text, m.varName, {}),
       write: (root, m, text) => leadingComments(text) + 'const ' + m.varName + ' = ' + JSON.stringify(root, null, 2) + ';\n'
     },
     'html-var': {
       parse: (text, m) => {
         const [a, b] = literalSpan(text, m.varName);
-        return evalLiteral(text.slice(a, b));
+        return window.NX_PARSE.parseAt(text, a).value;
       },
       write: (root, m, text) => {
         const [a, b] = literalSpan(text, m.varName);
