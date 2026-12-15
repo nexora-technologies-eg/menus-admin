@@ -4,6 +4,11 @@
    Nothing else in the hub needs changing if the new menu stores its
    data the same way as an existing one (same `format` + `shape`).
    Every field is explained in README.md.
+
+   The hub reads a menu's data file with a parser, never by running it.
+   If a file holds anything other than plain data (a function call, an
+   expression), the menu is marked canEdit:false and needs a one-time
+   conversion to a data-only file.
    ------------------------------------------------------------------ */
 window.NX_MENUS = [
   {
@@ -31,7 +36,9 @@ window.NX_MENUS = [
     groupsPath: 'groups',
     itemsPath: 'items',
     titleField: 'title',
-    item: { name: 'n', price: 'p', desc: 'd', options: 's', optKind: 'pair' }
+    item: { name: 'n', price: 'p', desc: 'd', options: 's', optKind: 'pair' },
+    canEdit: false,
+    note: 'ملف بياناته فيه دوال (pizza / sand / smash) مش بيانات خالص، واللوحة مش بتشغّل كود. محتاج تحويل مرة واحدة لملف بيانات.'
   },
   {
     id: 'kababgi',
@@ -47,7 +54,9 @@ window.NX_MENUS = [
     groupsPath: 'groups',
     itemsPath: 'items',
     titleField: 'title',
-    item: { name: 'n', price: 'p', desc: 'd', options: 's', optKind: 'pair' }
+    item: { name: 'n', price: 'p', desc: 'd', options: 's', optKind: 'pair' },
+    canEdit: false,
+    note: 'نفس حالة الباشا: ملف بياناته فيه دوال مش بيانات خالص، محتاج تحويل مرة واحدة.'
   },
   {
     id: 'zein',
@@ -75,7 +84,7 @@ window.NX_MENUS = [
     format: 'js-global',
     varName: 'MENU',
     shape: 'elite',
-    note: 'الأصناف هنا مخزّنة كسطور: [عربي, إنجليزي, سعر]. السطور اللي بتبدأ بـ # هي عناوين مجموعات جوه القسم وبتتعدل من الاسم.'
+    note: 'الأصناف مخزّنة كسطور: [عربي, إنجليزي, سعر]. السطور اللي بتبدأ بـ # هي عناوين مجموعات جوه القسم وبتتعدل من الاسم.'
   },
   {
     id: 'burger',
