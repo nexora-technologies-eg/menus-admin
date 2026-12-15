@@ -30,7 +30,7 @@
     },
     {
       name: 'window.MENU في صفحة HTML',
-      text: '<html><body><script>var DATA = [{"name":"قسم","items":[{"n":"صنف","p":40}]}];</script></body></html>',
+      text: '<html><body>' + '<scr' + 'ipt>var DATA = [{"name":"قسم","items":[{"n":"صنف","p":40}]}];</scr' + 'ipt>' + '</body></html>',
       menu: { format: 'html-var', varName: 'DATA', shape: 'sections', sectionsPath: '', itemsPath: 'items', titleField: 'name', item: { name: 'n', price: 'p' } },
       expect: 'ok', check: r => r[0].items[0].p === 40
     },
