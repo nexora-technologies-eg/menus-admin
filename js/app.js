@@ -5,7 +5,14 @@
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const MENUS = window.NX_MENUS || [];
-  const DRAFT = id => 'nx_draft_' + id;
+
+  // This page holds a write credential in memory. Refuse to run inside a frame,
+  // so another page on this host cannot embed it and read what is typed.
+  if (window.top !== window.self) {
+    document.documentElement.innerHTML = '<body style="font-family:sans-serif;padding:24px;background:#070c1a;color:#eef2ff">افتح اللوحة في تاب لوحدها.</body>';
+    return;
+  }
+  const DRAFT = id => 'nx_draft_' + id;   // drafts are menu data, never credentials
 
   const S = { view: 'login', menu: null, root: null, original: '', baseSha: '', branch: 'main', dirty: false, vm: [], busy: false, user: '' };
 
@@ -27,10 +34,10 @@
   }
   function markDirty() {
     S.dirty = true;
-    try { localStorage.setItem(DRAFT(S.menu.id), JSON.stringify({ root: S.root, baseSha: S.baseSha })); } catch (e) {}
+    try { sessionStorage.setItem(DRAFT(S.menu.id), JSON.stringify({ root: S.root, baseSha: S.baseSha })); } catch (e) {}
     header();
   }
-  function clearDraft() { try { localStorage.removeItem(DRAFT(S.menu.id)); } catch (e) {} }
+  function clearDraft() { try { sessionStorage.removeItem(DRAFT(S.menu.id)); } catch (e) {} }
 
   /* ---------- login ---------- */
   function viewLogin() {
@@ -60,9 +67,10 @@
     try {
       NX_GH.setToken(tok);
       const me = await NX_GH.whoami();
-      NX_GH.saveToken(tok);
+      NX_GH.setToken(tok);
       S.user = me.login || '';
       viewHome();
+      $('#tok') && ($('#tok').value = '');
       toast('تم الدخول: ' + S.user, 'ok');
     } catch (e) {
       NX_GH.clearToken();
@@ -123,7 +131,7 @@
       S.dirty = false;
       // restore an unpublished draft for this exact file version
       try {
-        const d = JSON.parse(localStorage.getItem(DRAFT(m.id)) || 'null');
+        const d = JSON.parse(sessionStorage.getItem(DRAFT(m.id)) || 'null');
         if (d && d.baseSha === S.baseSha && d.root) {
           if (confirm('فيه تعديلات لسه مش منشورة على ' + m.ar + ' من مرة سابقة. تحب ترجعها؟')) {
             S.root = d.root; S.dirty = true;
@@ -224,9 +232,8 @@
     S.busy = true; header();
     try {
       const text = NX_SHAPE.FMT[m.format].write(S.root, m, S.original);
-      // Safety net: never publish a file we can't read back.
+      // Safety net: never publish a file we can't read back with the parser.
       NX_SHAPE.FMT[m.format].parse(text, m);
-      if (m.format === 'js-const' || m.format === 'js-global') new Function(text);
       const latest = await NX_GH.getFile(m.repo, m.file, S.branch);
       if (latest.sha !== S.baseSha) {
         if (!confirm('الملف اتعدّل على GitHub بعد ما فتحته. أستبدل النسخة اللي على GitHub بالتعديلات اللي هنا؟')) {
@@ -328,6 +335,8 @@
     if (S.dirty && !confirm('فيه تعديلات مش منشورة هتضيع. خروج؟')) return;
     NX_GH.clearToken();
     S.user = '';
+    try { Object.keys(sessionStorage).filter(k => k.startsWith('nx_draft_')).forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
+    S.dirty = false;
     viewLogin();
   });
   window.addEventListener('beforeunload', e => {
@@ -335,9 +344,5 @@
   });
 
   /* ---------- boot ---------- */
-  NX_GH.loadToken();
-  if (NX_GH.getToken()) {
-    NX_GH.whoami().then(me => { S.user = me.login || ''; viewHome(); })
-      .catch(() => { NX_GH.clearToken(); viewLogin(); });
-  } else viewLogin();
+  viewLogin();
 })();
