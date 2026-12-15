@@ -37,8 +37,6 @@ window.NX_MENUS = [
     itemsPath: 'items',
     titleField: 'title',
     item: { name: 'n', price: 'p', desc: 'd', options: 's', optKind: 'pair' },
-    canEdit: false,
-    note: 'ملف بياناته فيه دوال (pizza / sand / smash) مش بيانات خالص، واللوحة مش بتشغّل كود. محتاج تحويل مرة واحدة لملف بيانات.'
   },
   {
     id: 'kababgi',
@@ -55,8 +53,6 @@ window.NX_MENUS = [
     itemsPath: 'items',
     titleField: 'title',
     item: { name: 'n', price: 'p', desc: 'd', options: 's', optKind: 'pair' },
-    canEdit: false,
-    note: 'نفس حالة الباشا: ملف بياناته فيه دوال مش بيانات خالص، محتاج تحويل مرة واحدة.'
   },
   {
     id: 'zein',
