@@ -1,10 +1,10 @@
 /* NEXORA menus hub — GitHub Contents API client.
-   The token lives only in this browser (localStorage). It is never written to
-   any file, never sent anywhere except api.github.com. */
+   The token is kept in memory for this tab's session only: it is never written
+   to localStorage, sessionStorage, a cookie or a file, and it is only ever sent
+   to api.github.com. */
 window.NX_GH = (function () {
   'use strict';
   const API = 'https://api.github.com';
-  const KEY = 'nx_gh_token';
 
   const MSG = {
     401: 'التوكن غير صحيح أو انتهت صلاحيته. اعمل توكن جديد وحطه هنا.',
@@ -16,11 +16,11 @@ window.NX_GH = (function () {
 
   let token = '';
 
+  // The token is held in this variable only: never localStorage, never
+  // sessionStorage, never a cookie. Reloading the page or pressing خروج drops it.
   function setToken(t) { token = (t || '').trim(); }
   function getToken() { return token; }
-  function saveToken(t) { setToken(t); try { localStorage.setItem(KEY, token); } catch (e) {} }
-  function loadToken() { try { token = localStorage.getItem(KEY) || ''; } catch (e) { token = ''; } return token; }
-  function clearToken() { token = ''; try { localStorage.removeItem(KEY); } catch (e) {} }
+  function clearToken() { token = ''; }
 
   function b64encode(text) {
     const bytes = new TextEncoder().encode(text);
@@ -87,5 +87,5 @@ window.NX_GH = (function () {
     return r;
   }
 
-  return { setToken, getToken, saveToken, loadToken, clearToken, api, whoami, repoInfo, getFile, putFile };
+  return { setToken, getToken, clearToken, api, whoami, repoInfo, getFile, putFile };
 })();
